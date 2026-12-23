@@ -8,7 +8,7 @@ h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding:12px 20px;background:var(--papier);border-bottom:1px solid var(--trait)}
-h1{display:flex;align-items:center;gap:10px;font:600 20px/1.2 var(--chiffres)}h1 svg{width:28px;height:28px}.l0{fill:var(--accent)}.l1{fill:var(--suraccent);opacity:.55}.l2{fill:var(--suraccent)}
+h1{display:flex;align-items:center;gap:10px;font:600 20px/1.2 var(--chiffres)}h1 svg{width:34px;height:34px}
 header p{color:var(--doux)}
 .cadre{display:grid;grid-template-columns:372px minmax(0,1fr);align-items:start}
 form{padding:4px 20px 24px;background:var(--papier);border-right:1px solid var(--trait);min-height:100vh}

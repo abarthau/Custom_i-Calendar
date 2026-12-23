@@ -8,7 +8,8 @@ const empreinte = s => "'sha256-" + require('crypto').createHash('sha256').updat
 const css = '\n' + lire('src/style.css'), scripts = ['moteur.js', 'vacances.js', 'app.js'].map(f => '\n' + lire('src/' + f).replace(/<\/script/gi, '<\\/script'));
 // Politique de sécurité : tout est interdit, sauf ces scripts et cette feuille de style, reconnus à leur empreinte, et l'icône intégrée. Aucune connexion possible.
 const csp = ["default-src 'none'", 'script-src ' + scripts.map(empreinte).join(' '), 'style-src ' + empreinte(css), 'img-src data:', "connect-src 'none'", "base-uri 'none'", "form-action 'none'", "object-src 'none'", "require-trusted-types-for 'script'", "trusted-types 'none'"].join('; ');
-const icone = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#175c8c"/><path fill="#8fb3cc" d="M12 14h11v36H12zM41 14h11v36H41z"/><path fill="#fff" d="M26.5 14h11v36h-11z"/></svg>');
+// Logo : docs/icone.svg, repris dans l'onglet et dans l'en-tête de la page.
+const logo = lire('docs/icone.svg').trim(), icone = 'data:image/svg+xml,' + encodeURIComponent(logo), entete = logo.replace(/ xmlns="[^"]*"| role="img"| aria-label="[^"]*"/g, '').replace('<svg', '<svg aria-hidden="true"');
 fs.writeFileSync(path.join(__dirname, 'Custom_i-Calendar.html'), `<!DOCTYPE html>
 <!--
 Custom_i-Calendar ${version}
@@ -22,5 +23,5 @@ Il est distribue SANS AUCUNE GARANTIE. Le texte complet de la licence suit.
 ${lire('LICENSE').trim()}
 -->
 <html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Custom_i-Calendar</title><link rel="icon" href="${icone}"><style>${css}</style></head><body>
-${lire('src/page.html')}${scripts.map(s => '<script>' + s + '</script>\n').join('')}</body></html>
+${lire('src/page.html').replace('__LOGO__', () => entete)}${scripts.map(s => '<script>' + s + '</script>\n').join('')}</body></html>
 `);
