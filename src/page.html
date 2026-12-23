@@ -1,0 +1,81 @@
+<header>
+  <h1><svg viewBox="0 0 64 64" aria-hidden="true"><rect class="l0" width="64" height="64" rx="12"/><path class="l1" d="M12 14h11v36H12zM41 14h11v36H41z"/><path class="l2" d="M26.5 14h11v36h-11z"/></svg>Custom_i-Calendar</h1>
+  <p>Tout reste sur ce poste : cette page ne peut pas se connecter à Internet.</p>
+</header>
+<div id="message" role="status" aria-live="polite"></div>
+<div class="cadre">
+  <form id="reglages" autocomplete="off">
+    <fieldset>
+      <legend>Période</legend>
+      <div class="duo">
+        <label>À partir de<select id="annee"></select></label>
+        <label>Durée<select id="nb"><option value="1">1 an</option><option value="2">2 ans</option><option value="3">3 ans</option></select></label>
+      </div>
+      <div class="groupe" role="group" aria-labelledby="t-nonouvres"><span id="t-nonouvres" class="intitule">Jours non travaillés</span><div id="nonouvres" class="semaine"></div></div>
+    </fieldset>
+    <fieldset>
+      <legend>Jours fériés</legend>
+      <label>État dans l’agenda<select id="feries-etat" data-etats></select></label>
+      <label class="case"><input type="checkbox" id="alsace">Alsace-Moselle (Vendredi saint et 26 décembre)</label>
+      <details><summary id="feries-resume"></summary><p class="aide">Décochez un jour férié que vous travaillez, comme la journée de solidarité.</p><ul id="feries-liste" class="jours"></ul></details>
+    </fieldset>
+    <fieldset>
+      <legend>Ponts</legend>
+      <label class="case"><input type="checkbox" id="ponts-actif">Ajouter les ponts</label>
+      <div id="ponts-bloc">
+        <p class="aide">Un jour ouvré seul entre un jour férié et un autre jour non travaillé.</p>
+        <div class="duo">
+          <label>État dans l’agenda<select id="ponts-etat" data-etats></select></label>
+          <label>Titre<input id="ponts-titre" type="text" maxlength="120"></label>
+        </div>
+        <ul id="ponts-liste" class="jours"></ul>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Vacances scolaires</legend>
+      <div class="duo">
+        <label>Zone<select id="zone"><option value="">Aucune</option><option value="A">Zone A</option><option value="B">Zone B</option><option value="C">Zone C</option><option value="Corse">Corse</option></select></label>
+        <label>État dans l’agenda<select id="vacances-etat" data-etats></select></label>
+      </div>
+      <p id="zone-aide" class="aide"></p>
+      <p id="zone-alerte" class="alerte" hidden></p>
+    </fieldset>
+    <fieldset>
+      <legend>Mes périodes</legend>
+      <ul id="perso-liste" class="perso"></ul>
+      <label>Titre<input id="p-titre" type="text" maxlength="120" placeholder="Congés, formation, télétravail…"></label>
+      <div class="duo">
+        <label>Du<input id="p-debut" type="date" min="2000-01-01" max="2100-12-31"></label>
+        <label>Au (inclus)<input id="p-fin" type="date" min="2000-01-01" max="2100-12-31"></label>
+      </div>
+      <label>État dans l’agenda<select id="p-etat" data-etats></select></label>
+      <p id="p-erreur" class="alerte" role="alert" hidden></p>
+      <div class="actions"><button type="submit" id="p-ajouter">Ajouter la période</button><button type="button" id="p-annuler" hidden>Annuler</button></div>
+    </fieldset>
+    <fieldset>
+      <legend>Mes réglages</legend>
+      <p class="aide">Ils sont gardés dans ce navigateur. Enregistrez-les dans un fichier pour les reprendre sur un autre poste.</p>
+      <div class="actions"><button type="button" id="sauver">Enregistrer dans un fichier</button><button type="button" id="ouvrir">Ouvrir un fichier</button><button type="button" id="effacer">Tout effacer</button></div>
+      <input type="file" id="fichier" accept=".json,application/json" hidden>
+    </fieldset>
+  </form>
+  <main>
+    <div class="barre">
+      <div><h2 id="titre"></h2><p id="resume"></p></div>
+      <button type="button" id="exporter" class="principal">Créer le fichier .ics</button>
+    </div>
+    <ul id="legende" class="legende"></ul>
+    <div id="calendriers"></div>
+    <details class="bloc" open><summary id="liste-resume"></summary><div class="defile"><table><thead><tr><th scope="col">Dates</th><th scope="col">Titre</th><th scope="col">Type</th><th scope="col">État</th></tr></thead><tbody id="evenements"></tbody></table></div></details>
+    <details class="bloc"><summary>Importer le fichier dans l’agenda</summary>
+      <dl>
+        <dt>Outlook classique (Windows)</dt><dd>Fichier, Ouvrir et exporter, Importer/Exporter, « Importer un fichier iCalendar (.ics) », puis <b>Importer</b>. Un double-clic sur le fichier peut l’ouvrir comme un calendrier séparé : votre disponibilité ne changerait pas.</dd>
+        <dt>Nouvel Outlook et Outlook sur le web</dt><dd>Calendrier, Ajouter un calendrier, Charger à partir d’un fichier, puis choisissez votre calendrier principal.</dd>
+        <dt>Avant un second import</dt><dd>Selon l’agenda, les événements déjà importés sont mis à jour ou ajoutés en double. Pour repartir de zéro dans Outlook, affichez le calendrier en liste, triez par catégorie et supprimez « Jours fériés », « Ponts », « Vacances scolaires » et « Périodes personnalisées ».</dd>
+        <dt>Autres agendas</dt><dd>« Absent du bureau », « Provisoire » et « Travaille ailleurs » sont des états propres à Outlook. Ailleurs, l’événement apparaît comme occupé, ou disponible si vous avez choisi « Disponible ».</dd>
+      </dl>
+    </details>
+    <footer>Version __VERSION__. Vacances scolaires : ministère de l’Éducation nationale, data.education.gouv.fr, Licence Ouverte 2.0, relevé du <span id="releve"></span>. Logiciel libre sous licence GNU GPL v3, sans garantie.</footer>
+  </main>
+</div>
+<noscript>JavaScript est nécessaire pour utiliser Custom_i-Calendar.</noscript>

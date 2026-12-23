@@ -1,0 +1,5 @@
+node_modules/
+
+# Réglages et calendriers personnels : ne jamais les publier
+*.ics
+*reglages*.json

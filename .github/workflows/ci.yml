@@ -1,0 +1,35 @@
+name: Tests et publication
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm test
+      - name: Custom_i-Calendar.html est à jour
+        run: npm run build && git diff --exit-code Custom_i-Calendar.html
+  publication:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: sha256sum Custom_i-Calendar.html > Custom_i-Calendar.html.sha256
+      - run: gh release create "$GITHUB_REF_NAME" Custom_i-Calendar.html Custom_i-Calendar.html.sha256 --verify-tag --generate-notes --title "Custom_i-Calendar $GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ github.token }}

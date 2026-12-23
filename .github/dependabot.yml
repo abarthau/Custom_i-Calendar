@@ -1,0 +1,10 @@
+# Propose chaque mois la mise à jour des actions GitHub. Rien n'est fusionné tout seul.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
