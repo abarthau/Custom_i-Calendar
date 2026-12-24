@@ -1,4 +1,6 @@
-<h1><img src="docs/icone.svg" alt="" height="48" align="top"> Custom_i-Calendar</h1>
+<p align="center"><img src="docs/icone.svg" alt="Logo de Custom_i-Calendar" width="128" height="128"></p>
+
+<h1 align="center">Custom_i-Calendar</h1>
 
 Prépare un fichier iCalendar (`.ics`) pour votre agenda professionnel : jours fériés, ponts, vacances scolaires et périodes personnelles, chacun avec son état (Absent du bureau, Occupé, Provisoire, Travaille ailleurs, Disponible).
 
