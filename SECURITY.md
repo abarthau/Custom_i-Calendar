@@ -14,7 +14,7 @@ Seule la dernière version publiée est corrigée.
 - **Fichiers relus avec méfiance.** Un fichier de réglages est limité à 1 Mo, et seuls ses champs connus et valables sont repris.
 - **Aucune dépendance**, ni dans la page ni dans les outils de développement.
 
-Les tests vérifient ces points à chaque envoi sur GitHub, avec l'analyse CodeQL. Chaque version publiée est accompagnée de son empreinte SHA-256.
+Les tests vérifient ces points à chaque envoi sur GitHub, avec l'analyse CodeQL. Le suivi des 63 recommandations du guide de l'ANSSI est dans la [grille ANSSI](docs/GRILLE-ANSSI.md). Chaque version publiée est accompagnée de son empreinte SHA-256.
 
 ## Limites
 

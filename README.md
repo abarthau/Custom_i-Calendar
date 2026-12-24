@@ -1,8 +1,12 @@
-# Custom_i-Calendar
+<p align="center"><img src="docs/icone.svg" alt="Logo de Custom_i-Calendar" width="128" height="128"></p>
+
+<h1 align="center">Custom_i-Calendar</h1>
 
 Prépare un fichier iCalendar (`.ics`) pour votre agenda professionnel : jours fériés, ponts, vacances scolaires et périodes personnelles, chacun avec son état (Absent du bureau, Occupé, Provisoire, Travaille ailleurs, Disponible).
 
 L'application tient dans un seul fichier, `Custom_i-Calendar.html`, à ouvrir dans Microsoft Edge ou Google Chrome. Il n'y a ni installation, ni serveur, ni compte. **Rien n'est envoyé sur Internet : la page n'a pas le droit de s'y connecter.**
+
+![L'année en un coup d'œil : jours fériés, ponts, vacances scolaires et périodes](docs/apercu.png)
 
 ## Utilisation
 
@@ -31,7 +35,7 @@ Selon l'agenda, un second import met à jour les événements ou les ajoute en d
 
 ## Vos données
 
-Les réglages restent dans votre navigateur. **Enregistrer dans un fichier** permet de les sauvegarder ou de les reprendre sur un autre poste. Le détail des protections et de leurs limites est dans [SECURITY.md](SECURITY.md).
+Les réglages restent dans votre navigateur. **Enregistrer dans un fichier** permet de les sauvegarder ou de les reprendre sur un autre poste. Le détail des protections et de leurs limites est dans [SECURITY.md](SECURITY.md), et le suivi des recommandations de l'ANSSI dans la [grille ANSSI](docs/GRILLE-ANSSI.md).
 
 ## Vacances scolaires
 
@@ -43,11 +47,14 @@ Pour ajouter les années suivantes, une fois publiées :
 npm run vacances
 npm run build
 npm test
+npm run test:navigateur
 ```
+
+Le dernier test ouvre la page dans Edge ou Chrome, sans fenêtre, et demande Node.js 22 ou plus.
 
 ## Développement
 
-Node.js 20 ou plus, sans aucune dépendance. Le code est dans `src/` ; `npm run build` l'assemble dans `Custom_i-Calendar.html`. Pour publier une version, changez son numéro dans `package.json`, reconstruisez, puis envoyez une étiquette `v1.0.0`.
+Node.js 20 ou plus, sans aucune dépendance. Le code est dans `src/` ; `npm run build` l'assemble dans `Custom_i-Calendar.html`. Pour publier une version, changez son numéro dans `package.json`, reconstruisez, puis envoyez une étiquette (`v1.1.0` pour la version 1.1.0).
 
 ## Licence
 
