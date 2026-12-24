@@ -63,4 +63,8 @@ test('réglages lus : tout ce qui est inconnu ou non valable est écarté', () =
   A.equal(c.x, undefined); A.equal(c.feries.etat, 'OOF'); A.deepEqual(c.feries.exclus, ['2027-05-06']); A.equal(c.vacances.zone, ''); A.equal(c.perso.length, 1); A.equal(c.perso[0].titre, 'Période'); A.match(c.perso[0].id, /^[0-9a-f-]{36}$/);
   A.deepEqual(M.normaliser(JSON.parse(JSON.stringify(c))), c);
 });
+test('nouvelle version : seul un numéro complet est accepté, comparaison par nombre', () => {
+  for (const [a, b, r] of [['v1.0.1', '1.0.0', true], ['v1.10.0', '1.9.9', true], ['v2.0.0', '1.99.99', true], ['v1.0.0', '1.0.0', false], ['v0.9.9', '1.0.0', false], ['v1.0.1-beta', '1.0.0', false], ['<b>9.9.9</b>', '1.0.0', false], [null, '1.0.0', false], [{}, '1.0.0', false], ['v9.9', '1.0.0', false]]) A.equal(M.plusRecente(a, b), r, String(a));
+  A.equal(M.normaliser({}).maj, true); A.equal(M.normaliser({ maj: false }).maj, false);
+});
 test('année proposée : la suivante à partir d’octobre', () => { A.equal(M.defaut(new Date(2026, 8, 30)).annee, 2026); A.equal(M.defaut(new Date(2026, 9, 1)).annee, 2027); });

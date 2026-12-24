@@ -1,3 +1,4 @@
+// © 2026 abarthau – licence GNU GPL v3 ou ultérieure, voir le fichier LICENSE (les dates restent sous Licence Ouverte 2.0). SPDX-License-Identifier: GPL-3.0-or-later
 // Fichier produit par outils/vacances.js : ne pas modifier à la main.
 // Source : ministère de l'Éducation nationale, « Calendrier scolaire », data.education.gouv.fr, Licence Ouverte 2.0.
 // Chaque période : nom, premier jour, jour de reprise des élèves (non compris). « jusqua » : dernière date publiée pour la zone.

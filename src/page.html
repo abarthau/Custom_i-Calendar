@@ -1,6 +1,7 @@
 <header>
   <h1>__LOGO__Custom_i-Calendar</h1>
-  <p>Tout reste sur ce poste : cette page ne peut pas se connecter à Internet.</p>
+  <p>Tout reste sur ce poste : vos données ne sont jamais envoyées.</p>
+  <p id="maj-avis" class="maj" hidden><span id="maj-texte"></span> <a href="https://github.com/abarthau/Custom_i-Calendar/releases/latest" target="_blank" rel="noopener noreferrer">Voir et télécharger</a></p>
 </header>
 <div id="message" role="status" aria-live="polite"></div>
 <div class="cadre">
@@ -54,9 +55,16 @@
     </fieldset>
     <fieldset>
       <legend>Mes réglages</legend>
-      <p class="aide">Ils sont gardés dans ce navigateur. Enregistrez-les dans un fichier pour les reprendre sur un autre poste.</p>
+      <p class="aide">Ils sont gardés dans ce navigateur. Enregistrez-les dans un fichier pour les reprendre sur un autre poste ou si vous déplacez cette page.</p>
       <div class="actions"><button type="button" id="sauver">Enregistrer dans un fichier</button><button type="button" id="ouvrir">Ouvrir un fichier</button><button type="button" id="effacer">Tout effacer</button></div>
       <input type="file" id="fichier" accept=".json,application/json" hidden>
+    </fieldset>
+    <fieldset>
+      <legend>Mises à jour</legend>
+      <label class="case"><input type="checkbox" id="maj">Chercher une nouvelle version à l’ouverture, une fois par jour au plus</label>
+      <p class="aide">Seul GitHub est interrogé. Il voit votre adresse IP, comme tout site visité, mais ne reçoit rien de vos réglages ni de vos périodes.</p>
+      <div class="actions"><button type="button" id="maj-verifier">Vérifier maintenant</button></div>
+      <p id="maj-etat" class="aide" role="status"></p>
     </fieldset>
   </form>
   <main>
@@ -70,12 +78,12 @@
     <details class="bloc"><summary>Importer le fichier dans l’agenda</summary>
       <dl>
         <dt>Outlook classique (Windows)</dt><dd>Fichier, Ouvrir et exporter, Importer/Exporter, « Importer un fichier iCalendar (.ics) », puis <b>Importer</b>. Un double-clic sur le fichier peut l’ouvrir comme un calendrier séparé : votre disponibilité ne changerait pas.</dd>
-        <dt>Nouvel Outlook et Outlook sur le web</dt><dd>Calendrier, Ajouter un calendrier, Charger à partir d’un fichier, puis choisissez votre calendrier principal.</dd>
+        <dt>Nouvel Outlook et Outlook sur le web</dt><dd>Calendrier, Ajouter un calendrier, Charger à partir d’un fichier, puis choisissez votre calendrier principal. Le nouvel Outlook ne le propose que pour certains comptes, dont les comptes professionnels Microsoft 365.</dd>
         <dt>Avant un second import</dt><dd>Selon l’agenda, les événements déjà importés sont mis à jour ou ajoutés en double. Pour repartir de zéro dans Outlook, affichez le calendrier en liste, triez par catégorie et supprimez « Jours fériés », « Ponts », « Vacances scolaires » et « Périodes personnalisées ».</dd>
         <dt>Autres agendas</dt><dd>« Absent du bureau », « Provisoire » et « Travaille ailleurs » sont des états propres à Outlook. Ailleurs, l’événement apparaît comme occupé, ou disponible si vous avez choisi « Disponible ».</dd>
       </dl>
     </details>
-    <footer>Version __VERSION__. Vacances scolaires : ministère de l’Éducation nationale, data.education.gouv.fr, Licence Ouverte 2.0, relevé du <span id="releve"></span>. Logiciel libre sous licence GNU GPL v3, sans garantie.</footer>
+    <footer>© 2026 abarthau. Custom_i-Calendar __VERSION__, logiciel libre sous licence GNU GPL v3 ou ultérieure, sans garantie. Vacances scolaires : ministère de l’Éducation nationale, data.education.gouv.fr, Licence Ouverte 2.0, relevé du <span id="releve"></span>. <a id="don" href="https://paypal.me/ThankYouCaVino" target="_blank" rel="noopener noreferrer" title="Don libre via PayPal, dans un nouvel onglet : merci pour votre soutien">♥ Soutenir Custom_i-Calendar</a></footer>
   </main>
 </div>
 <noscript>JavaScript est nécessaire pour utiliser Custom_i-Calendar.</noscript>

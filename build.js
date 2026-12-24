@@ -6,8 +6,8 @@ const fs = require('fs'), path = require('path'), { version } = require('./packa
 const lire = f => fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\r\n/g, '\n').replaceAll('__VERSION__', version);
 const empreinte = s => "'sha256-" + require('crypto').createHash('sha256').update(s).digest('base64') + "'";
 const css = '\n' + lire('src/style.css'), scripts = ['moteur.js', 'vacances.js', 'app.js'].map(f => '\n' + lire('src/' + f).replace(/<\/script/gi, '<\\/script'));
-// Politique de sécurité : tout est interdit, sauf ces scripts et cette feuille de style, reconnus à leur empreinte, et l'icône intégrée. Aucune connexion possible.
-const csp = ["default-src 'none'", 'script-src ' + scripts.map(empreinte).join(' '), 'style-src ' + empreinte(css), 'img-src data:', "connect-src 'none'", "base-uri 'none'", "form-action 'none'", "object-src 'none'", "require-trusted-types-for 'script'", "trusted-types 'none'"].join('; ');
+// Politique de sécurité : tout est interdit, sauf ces scripts et cette feuille de style, reconnus à leur empreinte, et l'icône intégrée. Une seule adresse peut être jointe : la dernière version publiée sur GitHub.
+const csp = ["default-src 'none'", 'script-src ' + scripts.map(empreinte).join(' '), 'style-src ' + empreinte(css), 'img-src data:', 'connect-src https://api.github.com/repos/abarthau/Custom_i-Calendar/releases/latest', "base-uri 'none'", "form-action 'none'", "object-src 'none'", "require-trusted-types-for 'script'", "trusted-types 'none'"].join('; ');
 // Logo : docs/icone.svg, repris dans l'onglet et dans l'en-tête de la page.
 const logo = lire('docs/icone.svg').trim(), icone = 'data:image/svg+xml,' + encodeURIComponent(logo), entete = logo.replace(/ xmlns="[^"]*"| role="img"| aria-label="[^"]*"/g, '').replace('<svg', '<svg aria-hidden="true"');
 fs.writeFileSync(path.join(__dirname, 'Custom_i-Calendar.html'), `<!DOCTYPE html>

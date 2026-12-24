@@ -1,6 +1,6 @@
 // © 2026 abarthau – licence GNU GPL v3 ou ultérieure, voir le fichier LICENSE. SPDX-License-Identifier: GPL-3.0-or-later
 // Met à jour src/vacances.js depuis le calendrier officiel (ministère de l'Éducation nationale, data.education.gouv.fr, Licence Ouverte 2.0).
-// Lancer : npm run vacances, puis npm run build. C'est le seul accès à Internet du projet ; l'application, elle, n'en fait aucun.
+// Lancer : npm run vacances, puis npm run build. L'application, elle, ne contacte jamais ce site : les dates sont intégrées à la page.
 'use strict';
 const fs = require('fs'), path = require('path'), ZONES = { 'Zone A': 'A', 'Zone B': 'B', 'Zone C': 'C', Corse: 'Corse' };
 const URL_API = 'https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/exports/json?where=' + encodeURIComponent('zones in ("Zone A","Zone B","Zone C","Corse")');
@@ -19,7 +19,8 @@ const paris = s => new Date(s).toLocaleDateString('sv-SE', { timeZone: 'Europe/P
   }
   for (const [n, z] of Object.entries(zones)) { z.periodes = [...z.periodes.values()].sort((a, b) => (a[1] < b[1] ? -1 : 1)); if (z.periodes.length < 5) throw Error('Trop peu de périodes : ' + n); }
   const corps = Object.entries(zones).map(([n, z]) => `  ${n}: { jusqua: '${z.jusqua}', periodes: [\n${z.periodes.map(p => '    ' + JSON.stringify(p)).join(',\n')}\n  ] }`).join(',\n');
-  fs.writeFileSync(path.join(__dirname, '../src/vacances.js'), `// Fichier produit par outils/vacances.js : ne pas modifier à la main.
+  fs.writeFileSync(path.join(__dirname, '../src/vacances.js'), `// © 2026 abarthau – licence GNU GPL v3 ou ultérieure, voir le fichier LICENSE (les dates restent sous Licence Ouverte 2.0). SPDX-License-Identifier: GPL-3.0-or-later
+// Fichier produit par outils/vacances.js : ne pas modifier à la main.
 // Source : ministère de l'Éducation nationale, « Calendrier scolaire », data.education.gouv.fr, Licence Ouverte 2.0.
 // Chaque période : nom, premier jour, jour de reprise des élèves (non compris). « jusqua » : dernière date publiée pour la zone.
 'use strict';

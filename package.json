@@ -1,10 +1,10 @@
 {
   "name": "custom-i-calendar",
-  "version": "1.1.0",
+  "version": "1.0.0",
   "private": true,
   "author": "abarthau",
   "license": "GPL-3.0-or-later",
-  "description": "Jours fériés, ponts, vacances scolaires et périodes personnelles dans un fichier iCalendar, sans connexion à Internet",
+  "description": "Jours fériés, ponts, vacances scolaires et périodes personnelles dans un fichier iCalendar, sans envoi de données sur Internet",
   "scripts": {
     "build": "node build.js",
     "test": "node --test test/moteur.test.js test/anssi.test.js",
@@ -12,6 +12,6 @@
     "vacances": "node outils/vacances.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }

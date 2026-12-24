@@ -31,7 +31,7 @@ const Moteur = (() => { 'use strict';
 
   const defaut = (auj = new Date()) => ({
     version: 1, annee: Math.min(AN_MAX, Math.max(AN_MIN, auj.getFullYear() + (auj.getMonth() >= 9 ? 1 : 0))), nb: 1, nonOuvres: [0, 6], alsace: false,
-    feries: { etat: 'OOF', exclus: [] }, ponts: { actif: true, etat: 'OOF', titre: 'Pont', exclus: [] }, vacances: { zone: '', etat: 'FREE' }, perso: []
+    feries: { etat: 'OOF', exclus: [] }, ponts: { actif: true, etat: 'OOF', titre: 'Pont', exclus: [] }, vacances: { zone: '', etat: 'FREE' }, maj: true, perso: []
   });
   // Texte sur une ligne, sans caractère de contrôle ni marque d'inversion du sens d'écriture.
   const texte = (s, repli = '') => [...(typeof s === 'string' ? s.slice(0, 2000).normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]+/g, ' ').replace(/\s+/g, ' ').trim() : '')].slice(0, TITRE_MAX).join('').toWellFormed().trim() || repli;
@@ -49,7 +49,7 @@ const Moteur = (() => { 'use strict';
       version: 1, annee: ent(o.annee, AN_MIN, AN_MAX, d.annee), nb: ent(o.nb, 1, NB_MAX, 1), alsace: o.alsace === true,
       nonOuvres: Array.isArray(o.nonOuvres) ? [0, 1, 2, 3, 4, 5, 6].filter(j => o.nonOuvres.includes(j)) : d.nonOuvres,
       feries: { etat: etat(f.etat, 'OOF'), exclus: dates(f.exclus) }, ponts: { actif: p.actif !== false, etat: etat(p.etat, 'OOF'), titre: texte(p.titre, 'Pont'), exclus: dates(p.exclus) },
-      vacances: { zone: ZONES.includes(v.zone) ? v.zone : '', etat: etat(v.etat, 'FREE') }, perso
+      vacances: { zone: ZONES.includes(v.zone) ? v.zone : '', etat: etat(v.etat, 'FREE') }, maj: o.maj !== false, perso
     };
   };
   const nouvelId = () => globalThis.crypto.randomUUID();
@@ -99,6 +99,9 @@ const Moteur = (() => { 'use strict';
       'TRANSP:' + (e.etat === 'FREE' ? 'TRANSPARENT' : 'OPAQUE'), 'X-MICROSOFT-CDO-ALLDAYEVENT:TRUE', 'X-MICROSOFT-CDO-BUSYSTATUS:' + e.etat, 'X-MICROSOFT-CDO-INTENDEDSTATUS:' + e.etat, 'END:VEVENT');
     return L.concat('END:VCALENDAR', '').map(plier).join('\r\n');
   };
-  return { ETATS, ZONES, TYPES, AN_MIN, AN_MAX, NB_MAX, PERSO_MAX, TITRE_MAX, D, iso, jour, annee, jourSemaine, paques, feriesAnnee, defaut, normaliser, nouvelId, texte, bornes, feries, ponts, vacances, evenements, ics };
+  // Numéro de version « 1.2.3 » ou « v1.2.3 » → [1, 2, 3], ou null. Rien d'autre n'est accepté d'une réponse de GitHub.
+  const version = s => { const m = typeof s === 'string' && /^v?(\d{1,4})\.(\d{1,4})\.(\d{1,4})$/.exec(s); return m ? m.slice(1).map(Number) : null; };
+  const plusRecente = (a, b) => { const x = version(a), y = version(b); if (!x || !y) return false; const i = x.findIndex((n, k) => n !== y[k]); return i >= 0 && x[i] > y[i]; };
+  return { version, plusRecente, ETATS, ZONES, TYPES, AN_MIN, AN_MAX, NB_MAX, PERSO_MAX, TITRE_MAX, D, iso, jour, annee, jourSemaine, paques, feriesAnnee, defaut, normaliser, nouvelId, texte, bornes, feries, ponts, vacances, evenements, ics };
 })();
 if (typeof module !== 'undefined') module.exports = Moteur;

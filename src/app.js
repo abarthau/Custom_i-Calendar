@@ -1,7 +1,7 @@
 // © 2026 abarthau – licence GNU GPL v3 ou ultérieure, voir le fichier LICENSE. SPDX-License-Identifier: GPL-3.0-or-later
 // Interface. Tout passe par le DOM (textContent) : aucun texte saisi ou lu dans un fichier ne peut devenir du HTML ou du code.
 (() => { 'use strict';
-  const M = Moteur, V = VACANCES, CLE = 'custom-i-calendar', $ = id => document.getElementById(id), OCTETS_MAX = 1000000;
+  const M = Moteur, V = VACANCES, CLE = 'custom-i-calendar', CLE_MAJ = 'custom-i-calendar-maj', VERSION = '__VERSION__', $ = id => document.getElementById(id), OCTETS_MAX = 1000000;
   const el = (nom, props = {}, ...enfants) => { const e = Object.assign(document.createElement(nom), props); e.append(...enfants); return e; };
   const fmt = o => { const f = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', ...o }); return j => f.format(new Date(j * 86400000)); };
   const fLong = fmt({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }), fDate = fmt({ day: 'numeric', month: 'long', year: 'numeric' }), fMois = fmt({ month: 'long' });
@@ -48,7 +48,7 @@
 
   function afficher() {
     const focus = document.activeElement && document.activeElement.id, evts = M.evenements(c, V), F = M.feries(c), P = M.ponts(c), W = M.vacances(c, V), n = t => evts.filter(e => e.type === t).length;
-    $('annee').value = c.annee; $('nb').value = c.nb; $('alsace').checked = c.alsace; $('feries-etat').value = c.feries.etat;
+    $('annee').value = c.annee; $('nb').value = c.nb; $('alsace').checked = c.alsace; $('maj').checked = c.maj; $('feries-etat').value = c.feries.etat;
     $('ponts-actif').checked = c.ponts.actif; $('ponts-bloc').hidden = !c.ponts.actif; $('ponts-etat').value = c.ponts.etat; $('ponts-titre').value = c.ponts.titre;
     $('zone').value = c.vacances.zone; $('vacances-etat').value = c.vacances.etat; $('vacances-etat').disabled = !c.vacances.zone;
     for (const j of [0, 1, 2, 3, 4, 5, 6]) $('no-' + j).checked = c.nonOuvres.includes(j);
@@ -114,7 +114,27 @@
       remplacer(o); const perdues = o.perso.length - c.perso.length; message('Réglages repris de ' + M.texte(f.name) + (perdues ? '. Périodes non valables ignorées : ' + perdues : '') + '.', 'Annuler', () => remplacer(avant));
     } catch { message('Ce fichier n’est pas un fichier de réglages de Custom_i-Calendar. Rien n’a changé.'); }
   };
-  $('effacer').onclick = () => { const avant = c; remplacer(null); try { localStorage.removeItem(CLE); } catch { /* rien n'était gardé */ } message('Réglages et périodes effacés.', 'Annuler', () => remplacer(avant)); };
+  $('effacer').onclick = () => { const avant = c; remplacer(null); try { localStorage.removeItem(CLE); localStorage.removeItem(CLE_MAJ); } catch { /* rien n'était gardé */ } message('Réglages et périodes effacés.', 'Annuler', () => remplacer(avant)); };
+  // Nouvelle version : seule requête de la page, en lecture, vers la seule adresse permise par la politique de sécurité. Rien n'est envoyé ; seul le numéro de version est lu, et il est contrôlé.
+  const annoncer = v => { const plus = M.plusRecente(v, VERSION); $('maj-avis').hidden = !plus; $('maj-texte').textContent = plus ? 'La version ' + M.version(v).join('.') + ' est disponible.' : ''; return plus; };
+  const derniere = async () => {
+    const r = await fetch('https://api.github.com/repos/abarthau/Custom_i-Calendar/releases/latest', { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000) });
+    if (r.status === 404) return null; if (!r.ok) throw Error(); const v = (await r.json())?.tag_name; if (!M.version(v)) throw Error(); return v;
+  };
+  const suiviMaj = () => { try { const o = JSON.parse(localStorage.getItem(CLE_MAJ)); return { jour: M.jour(o.jour) === null ? '' : o.jour, version: M.version(o.version) ? o.version : '' }; } catch { return { jour: '', version: '' }; } };
+  const noterMaj = (jour, version) => { try { localStorage.setItem(CLE_MAJ, JSON.stringify({ jour, version })); return true; } catch { return false; } };
+  const aujourdhui = () => { const d = new Date(); return M.iso(M.D(d.getFullYear(), d.getMonth() + 1, d.getDate())); };
+  lier('maj', (k, e) => { k.maj = e.checked; });
+  $('maj-verifier').onclick = async () => {
+    const b = $('maj-verifier'), dire = t => { $('maj-etat').textContent = t; }; b.disabled = true; dire('Recherche…');
+    try { const v = await derniere(); noterMaj(aujourdhui(), v || ''); dire(annoncer(v) ? $('maj-texte').textContent : v ? 'Vous avez la dernière version (' + VERSION + ').' : 'Aucune version n’est encore publiée.'); }
+    catch { dire('GitHub n’a pas répondu comme prévu. Vérifiez votre connexion, puis réessayez.'); } finally { b.disabled = false; }
+  };
+  // À l'ouverture : la date est notée avant la requête, pour ne pas dépasser un essai par jour, même hors connexion. Un échec reste silencieux.
+  (async () => {
+    const s = suiviMaj(), jour = aujourdhui(); if (!c.maj) return; annoncer(s.version); if (s.jour === jour || !noterMaj(jour, s.version)) return;
+    try { const v = await derniere(); noterMaj(jour, v || ''); annoncer(v); } catch { /* hors connexion : prochain essai demain */ }
+  })();
   // La même page ouverte dans un autre onglet : reprendre ses changements plutôt que les écraser.
   addEventListener('storage', ev => { if (ev.key === CLE || ev.key === null) { c = M.normaliser(lire()); afficher(); } });
   $('releve').textContent = fDate(M.jour(V.releve)); afficher();

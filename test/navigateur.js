@@ -5,6 +5,7 @@
 const A = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process'), { pathToFileURL } = require('url');
 const PF = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean);
 const exe = [process.env.NAVIGATEUR, ...PF.flatMap(p => [path.join(p, 'Microsoft/Edge/Application/msedge.exe'), path.join(p, 'Google/Chrome/Application/chrome.exe')]), '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/microsoft-edge', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(f => f && fs.existsSync(f));
+const API = 'https://api.github.com/repos/abarthau/Custom_i-Calendar/releases/latest';
 const attendre = ms => new Promise(r => setTimeout(r, ms));
 
 (async () => {
@@ -16,18 +17,31 @@ const attendre = ms => new Promise(r => setTimeout(r, ms));
   try {
     const url = await new Promise((ok, ko) => { let s = ''; const t = setTimeout(() => ko(Error('Le navigateur ne répond pas')), 30000); nav.on('error', ko); nav.stderr.on('data', d => { s += d; const m = s.match(/ws:\/\/\S+/); if (m) { clearTimeout(t); ok(m[0]); } }); });
     ws = new WebSocket(url); await new Promise((ok, ko) => { ws.onopen = ok; ws.onerror = () => ko(Error('Connexion au navigateur impossible')); });
-    let n = 0, session; const suites = new Map(), evts = [];
-    ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { const s = suites.get(d.id); suites.delete(d.id); if (!s) return; if (d.error) s[1](Error(d.error.message)); else s[0](d.result); } else evts.push(d); };
+    let n = 0, session, reponse = { code: 404, corps: '{}' }; const suites = new Map(), evts = [], appels = [];
+    ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { const s = suites.get(d.id); suites.delete(d.id); if (!s) return; if (d.error) s[1](Error(d.error.message)); else s[0](d.result); return; } evts.push(d);
+      // GitHub n'est jamais joint pendant les tests : la réponse est simulée ici, et chaque demande est retenue.
+      if (d.method === 'Fetch.requestPaused') { const q = d.params; appels.push(q.request); cdp('Fetch.fulfillRequest', { requestId: q.requestId, responseCode: reponse.code, responseHeaders: [{ name: 'Access-Control-Allow-Origin', value: '*' }, { name: 'Content-Type', value: 'application/json' }], body: Buffer.from(reponse.corps).toString('base64') }).catch(() => {}); }
+    };
     const cdp = (method, params = {}) => new Promise((ok, ko) => { suites.set(++n, [ok, ko]); ws.send(JSON.stringify({ id: n, method, params, sessionId: session })); });
     await cdp('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: tele });
     const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' }); session = (await cdp('Target.attachToTarget', { targetId, flatten: true })).sessionId;
     for (const d of ['Page', 'Network', 'Runtime', 'Log']) await cdp(d + '.enable');
+    await cdp('Fetch.enable', { patterns: [{ urlPattern: 'https://api.github.com/*' }] });
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false }); await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
     const js = async f => { const r = await cdp('Runtime.evaluate', { expression: '(' + f + ')()', awaitPromise: true, returnByValue: true, userGesture: true, allowUnsafeEvalBlockedByCSP: false }); if (r.exceptionDetails) throw Error(r.exceptionDetails.exception.description); return r.result.value; };
     const ouvrir = async () => { await cdp('Page.navigate', { url: pathToFileURL(path.join(__dirname, '../Custom_i-Calendar.html')).href }); for (let i = 0; i < 100; i++) { await attendre(50); if (await js(() => document.readyState === 'complete' && !!document.getElementById('titre')?.textContent)) return; } throw Error('La page ne s’affiche pas'); };
-    const refus = () => evts.filter(e => (e.method === 'Log.entryAdded' && e.params.entry.level === 'error') || e.method === 'Runtime.exceptionThrown').map(e => JSON.stringify(e.params)), verifie = t => console.log('✔ ' + t);
+    const refus = () => evts.filter(e => !(e.params?.entry?.source === 'network' && e.params.entry.url === API) && (e.method === 'Log.entryAdded' && e.params.entry.level === 'error') || e.method === 'Runtime.exceptionThrown').map(e => JSON.stringify(e.params)), verifie = t => console.log('✔ ' + t);
 
-    await ouvrir();
+    reponse = { code: 200, corps: '{"tag_name":"v0.0.1"}' }; await ouvrir(); await attendre(300);
+    A.equal(appels.length, 1); A.equal(appels[0].url, API); A.equal(appels[0].method, 'GET'); A.equal(appels[0].postData, undefined); A.ok(!Object.keys(appels[0].headers).some(k => /cookie|referer|authorization/i.test(k)), JSON.stringify(appels[0].headers));
+    await ouvrir(); await attendre(300); A.equal(appels.length, 1); A.equal(await js(() => document.getElementById('maj-avis').hidden), true); verifie('nouvelle version : une demande par jour, sans donnée, cookie ni provenance');
+    const chercher = async r => { reponse = r; return js(async () => { const $ = i => document.getElementById(i); $('maj-verifier').click(); for (let i = 0; i < 100 && $('maj-verifier').disabled; i++) await new Promise(z => setTimeout(z, 30)); return [$('maj-etat').textContent, !$('maj-avis').hidden]; }); };
+    A.deepEqual(await chercher({ code: 200, corps: '{"tag_name":"v9.8.7"}' }), ['La version 9.8.7 est disponible.', true]); await ouvrir(); A.equal(await js(() => document.getElementById('maj-avis').hidden), false);
+    A.deepEqual(await chercher({ code: 404, corps: '{}' }), ['Aucune version n’est encore publiée.', false]);
+    for (const x of [{ code: 200, corps: '{"tag_name":"<img src=x onerror=window.pirate=1>"}' }, { code: 200, corps: 'pas du json' }, { code: 200, corps: 'null' }, { code: 403, corps: '{}' }]) A.match((await chercher(x))[0], /^GitHub n’a pas répondu comme prévu/);
+    verifie('nouvelle version : annoncée si plus récente, réponse piégée ou erreur ignorée');
+    const total = appels.length; await js(() => { document.getElementById('maj').click(); localStorage.removeItem('custom-i-calendar-maj'); }); await ouvrir(); await attendre(300); A.equal(appels.length, total); verifie('nouvelle version : aucune demande une fois la recherche désactivée');
+
     await js(() => {
       const $ = i => document.getElementById(i), mettre = (i, v) => { $(i).value = v; $(i).dispatchEvent(new Event('change')); }; mettre('annee', '2027'); mettre('zone', 'B');
       for (const [t, d, f, e] of [['Formation', '2027-03-15', '2027-03-19', 'WORKINGELSEWHERE'], ['Congés', '2027-08-02', '2027-08-20', 'OOF'], ['Salon', '2027-09-20', '2027-09-22', 'TENTATIVE']]) { $('p-titre').value = t; $('p-debut').value = d; $('p-fin').value = f; $('p-etat').value = e; $('p-ajouter').click(); }
@@ -51,14 +65,16 @@ const attendre = ms => new Promise(r => setTimeout(r, ms));
     A.equal(await js(() => { const s = document.createElement('style'); s.textContent = 'body{outline:7px solid red}'; document.head.append(s); const v = getComputedStyle(document.body).outlineWidth; s.remove(); return v; }) === '7px', false); verifie('R12, R15 : une feuille de style ajoutée est refusée');
     const avant = evts.length, sorties = await js(async () => {
       const u = 'https://exemple.invalid/', r = [], image = new Promise(ok => { const i = new Image(); i.onload = () => ok('permis'); i.onerror = () => ok('refusé'); i.src = u + 'i.png'; }), motifs = new Set(); document.addEventListener('securitypolicyviolation', e => motifs.add(e.effectiveDirective));
-      for (const f of [() => fetch(u), () => fetch('data:,x'), () => new Promise((ok, ko) => { const x = new XMLHttpRequest(); x.onload = ok; x.onerror = ko; x.open('GET', u); x.send(); })]) r.push(await f().then(() => 'permis', () => 'refusé'));
+      for (const f of [() => fetch(u), () => fetch('data:,x'), () => fetch('https://api.github.com/user'), () => fetch('https://api.github.com/repos/abarthau/Custom_i-Calendar/issues', { method: 'POST', body: 'x' }), () => new Promise((ok, ko) => { const x = new XMLHttpRequest(); x.onload = ok; x.onerror = ko; x.open('GET', u); x.send(); })]) r.push(await f().then(() => 'permis', () => 'refusé'));
       navigator.sendBeacon(u, 'x'); try { const w = new WebSocket('wss://exemple.invalid/'); r.push(await new Promise(ok => { w.onopen = () => ok('permis'); w.onerror = () => ok('refusé'); })); } catch { r.push('refusé'); } r.push(await image);
       const c = document.createElement('iframe'); c.src = u; document.body.append(c); const f = document.createElement('form'); f.action = u; f.method = 'post'; document.body.append(f); f.submit(); await new Promise(z => setTimeout(z, 300)); c.remove(); f.remove(); return { r, motifs: [...motifs].sort() };
     });
     A.ok(sorties.r.every(x => x === 'refusé'), JSON.stringify(sorties)); A.deepEqual(sorties.motifs, ['connect-src', 'form-action', 'frame-src', 'img-src']);
     // Aucune réponse, et chaque demande a été arrêtée par la politique de sécurité (« csp ») avant de partir.
-    const reseau = evts.slice(avant), id = new Set(reseau.filter(e => e.method === 'Network.requestWillBeSent' && /exemple\.invalid/.test(e.params.request.url)).map(e => e.params.requestId)), arret = new Set(reseau.filter(e => e.method === 'Network.loadingFailed' && e.params.blockedReason === 'csp').map(e => e.params.requestId));
+    const reseau = evts.slice(avant), id = new Set(reseau.filter(e => e.method === 'Network.requestWillBeSent' && /exemple\.invalid|api\.github\.com/.test(e.params.request.url)).map(e => e.params.requestId)), arret = new Set(reseau.filter(e => e.method === 'Network.loadingFailed' && e.params.blockedReason === 'csp').map(e => e.params.requestId));
     A.deepEqual([...id].filter(x => !arret.has(x)), []); verifie('R20, R34 à R44 : rien ne sort de la page (requête, image, cadre, formulaire, balise)');
+    A.deepEqual(await js(() => { let u; const don = document.getElementById('don'), f = e => { u = e.target.href; e.preventDefault(); }; document.addEventListener('click', f); don.click(); document.removeEventListener('click', f); return [document.querySelectorAll('a[href]').length, u, don.rel, don.referrerPolicy || document.querySelector('meta[name=referrer]').content]; }), [2, 'https://paypal.me/ThankYouCaVino', 'noopener noreferrer', 'no-referrer']);
+    verifie('R45 : lien de don isolé de la page et sans donnée ajoutée');
     A.equal(await js(() => { try { document.cookie = 'a=1'; } catch { /* refusé */ } return document.cookie; }), ''); verifie('R26 à R33 : aucun cookie');
     A.equal(await js(() => { document.getElementById('effacer').click(); return localStorage.length; }), 0); verifie('R23, R24 : « Tout effacer » ne laisse rien dans le navigateur');
   } finally {

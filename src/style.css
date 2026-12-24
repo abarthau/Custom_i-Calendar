@@ -9,7 +9,7 @@ button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding:12px 20px;background:var(--papier);border-bottom:1px solid var(--trait)}
 h1{display:flex;align-items:center;gap:10px;font:600 20px/1.2 var(--chiffres)}h1 svg{width:34px;height:34px}
-header p{color:var(--doux)}
+header p{color:var(--doux)}header .maj{color:var(--texte);background:var(--occupefond);padding:5px 12px;border-radius:4px}.maj a{color:var(--accent);font-weight:600}
 .cadre{display:grid;grid-template-columns:372px minmax(0,1fr);align-items:start}
 form{padding:4px 20px 24px;background:var(--papier);border-right:1px solid var(--trait);min-height:100vh}
 fieldset{border:0;border-bottom:1px solid var(--fin);margin:0;padding:14px 0 16px;min-width:0;display:grid;gap:10px}fieldset:last-child{border-bottom:0}
@@ -57,8 +57,8 @@ h3{font:600 17px/1.3 var(--chiffres);margin-bottom:6px}
 table{border-collapse:collapse;width:100%;min-width:620px;margin-top:10px}th,td{text-align:left;padding:6px 14px 6px 0;border-bottom:1px solid var(--fin);vertical-align:top}th{font-weight:600;color:var(--doux);font-size:13px}td{overflow-wrap:anywhere}td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}
 td .etat{display:inline-block;width:11px;height:11px;margin-right:7px}
 dl{max-width:75ch}dt{font-weight:600;margin-top:12px}
-footer{font-size:12px;color:var(--doux);max-width:90ch}
+footer{font-size:12px;color:var(--doux);max-width:90ch}footer a{color:var(--accent);white-space:nowrap}
 #message{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:5;max-width:min(560px,92vw)}
 .avis{display:flex;gap:14px;align-items:center;background:var(--texte);color:var(--papier);padding:10px 16px;border-radius:4px}.avis button{border:0;background:none;color:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 @media (max-width:860px){.cadre{grid-template-columns:minmax(0,1fr)}form{border-right:0;border-bottom:1px solid var(--trait);min-height:0}main{order:-1;padding:16px}form,header{padding-left:16px;padding-right:16px}}
-@media print{form,.barre button,.bloc,#message{display:none!important}.cadre{display:block}body,main{background:none;padding:0}.j,.etat,.i-ecole{print-color-adjust:exact;-webkit-print-color-adjust:exact}.an{min-width:0;grid-template-columns:repeat(12,minmax(0,1fr))}}
+@media print{form,.barre button,.bloc,#message,.maj{display:none!important}.cadre{display:block}body,main{background:none;padding:0}.j,.etat,.i-ecole{print-color-adjust:exact;-webkit-print-color-adjust:exact}.an{min-width:0;grid-template-columns:repeat(12,minmax(0,1fr))}}

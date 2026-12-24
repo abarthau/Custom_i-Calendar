@@ -6,6 +6,7 @@ const test = require('node:test'), A = require('node:assert/strict'), fs = requi
 const M = require('../src/moteur.js'), V = require('../src/vacances.js'), racine = path.join(__dirname, '..'), lire = f => fs.readFileSync(path.join(racine, f), 'utf8');
 const FICHIERS = ['moteur.js', 'vacances.js', 'app.js'], src = Object.fromEntries(FICHIERS.map(f => [f, lire('src/' + f)])), tout = Object.values(src).join('\n'), page = lire('Custom_i-Calendar.html');
 const csp = (page.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1] || '', dir = n => (csp.split('; ').find(s => s.split(' ')[0] === n) || '').split(' ').slice(1);
+const API = 'https://api.github.com/repos/abarthau/Custom_i-Calendar/releases/latest', DON = 'https://paypal.me/ThankYouCaVino', PAGE = 'https://github.com/abarthau/Custom_i-Calendar/releases/latest';
 const h = s => "'sha256-" + crypto.createHash('sha256').update(s).digest('base64') + "'", html = page.replace(/<!--[\s\S]*?-->|<script>[\s\S]*?<\/script>|<style>[\s\S]*?<\/style>/g, '');
 
 test('R4 : la page est construite par le DOM, jamais par du HTML en texte', () => { A.ok(!/innerHTML|outerHTML|insertAdjacentHTML|setHTML|document\.write|srcdoc|createContextualFragment|DOMParser/.test(tout)); });
@@ -37,23 +38,30 @@ test('R11, R12 : scripts et feuille de style reconnus à leur empreinte, aucun s
 test('R13, R14-, R16 : politique de sécurité dans la page, tout interdit par défaut', () => {
   for (const n of ['default-src', 'object-src', 'base-uri', 'form-action']) A.deepEqual(dir(n), ["'none'"], n); A.deepEqual(dir('img-src'), ['data:']); A.ok(page.indexOf('Content-Security-Policy') < page.indexOf('<style>'));
 });
-test('R15 : aucun mot-clé « unsafe », aucun joker, aucune adresse', () => { A.ok(csp); A.ok(!/unsafe-|\*|strict-dynamic|https?:|blob:/.test(csp), csp); for (const s of dir('script-src').concat(dir('style-src'))) A.match(s, /^'sha256-[A-Za-z0-9+/]{43}='$/); });
+test('R15 : aucun mot-clé « unsafe », aucun joker, une seule adresse, complète', () => { A.ok(csp); A.ok(!/unsafe-|\*|strict-dynamic|http:|blob:/.test(csp), csp); A.deepEqual(csp.match(/https:[^\s;]+/g), [API]); for (const s of dir('script-src').concat(dir('style-src'))) A.match(s, /^'sha256-[A-Za-z0-9+/]{43}='$/); });
 test('R19, R20 : aucun rapport envoyé, aucune requête silencieuse', () => {
-  A.ok(!/report-uri|report-to/.test(csp)); A.ok(!/rel="?(prefetch|preconnect|dns-prefetch|preload|prerender)|\sping=|http-equiv="refresh"/i.test(html)); A.ok(!/url\(|@import/.test(lire('src/style.css'))); A.ok(!/https?:\/\//.test(html));
+  A.ok(!/report-uri|report-to/.test(csp)); A.ok(!/rel="?(prefetch|preconnect|dns-prefetch|preload|prerender)|\sping=|http-equiv="refresh"/i.test(html)); A.ok(!/url\(|@import/.test(lire('src/style.css'))); A.deepEqual(html.slice(html.indexOf('<body>')).match(/https?:\/\/[^"\s<]+/g), [PAGE, DON]);
 });
 test('R21, R22 : aucune adresse de provenance envoyée', () => { A.match(page, /<meta name="referrer" content="no-referrer">/); });
-test('R23, R24 : un seul enregistrement dans le navigateur, effaçable', () => {
-  A.ok(!/sessionStorage|indexedDB|caches\./.test(tout)); A.deepEqual([...new Set([...tout.matchAll(/localStorage\.(\w+)\((\w+)/g)].map(m => m[1] + ' ' + m[2]))].sort(), ['getItem CLE', 'removeItem CLE', 'setItem CLE']);
+test('R23, R24 : deux enregistrements dans le navigateur, effaçables', () => {
+  A.ok(!/sessionStorage|indexedDB|caches\./.test(tout)); A.deepEqual([...new Set([...tout.matchAll(/localStorage\.(\w+)\((\w+)/g)].map(m => m[1] + ' ' + m[2]))].sort(), ['getItem CLE', 'getItem CLE_MAJ', 'removeItem CLE', 'removeItem CLE_MAJ', 'setItem CLE', 'setItem CLE_MAJ']);
 });
 test('R25 à R33 : ni Web SQL, ni cookie', () => { A.ok(!/openDatabase|document\.cookie|cookieStore/.test(tout)); });
-test('R34 à R44 : aucun appel réseau, et aucun n’est permis', () => { A.deepEqual(dir('connect-src'), ["'none'"]); A.ok(!/\bfetch\s*\(|XMLHttpRequest|WebSocket|WebTransport|EventSource|sendBeacon|RTCPeerConnection/.test(tout)); });
-test('R45 : aucun lien ni fenêtre vers l’extérieur', () => { A.ok(!/<a\b|<area\b/i.test(html)); A.ok(!/window\.open|target=|location\s*[.=]/.test(tout)); });
+test('R34 à R44 : un seul appel réseau, en lecture, sans identifiants, vers la seule adresse permise', () => {
+  A.deepEqual(dir('connect-src'), [API]); const l = [...tout.matchAll(/\bfetch\s*\((.*)/g)].map(m => m[1]); A.equal(l.length, 1); A.ok(l[0].startsWith("'" + API + "', { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', redirect: 'error', ")); A.ok(!/method:|body:|headers:/.test(l[0]));
+  A.ok(!/XMLHttpRequest|WebSocket|WebTransport|EventSource|sendBeacon|RTCPeerConnection/.test(tout)); });
+test('R45 : deux liens externes, nouvelle version et dons, qui ne donnent pas la main sur la page', () => {
+  const l = html.match(/<(a|area)\b[^>]*>/gi) || []; A.equal(l.length, 2); for (const [i, u] of [PAGE, DON].entries()) A.ok(l[i].includes('href="' + u + '" target="_blank" rel="noopener noreferrer"'), l[i]);
+  A.ok(!/window\.open|target=|location\s*[.=]/.test(tout)); });
 test('R47 : mode strict dans tous les fichiers', () => { for (const [f, s] of Object.entries(src)) A.match(s.replace(/^(\/\/[^\n]*\n)+/, ''), /^('use strict';|\(\(\) => \{ 'use strict';|const \w+ = \(\(\) => \{ 'use strict';)/, f); });
 test('R48 à R58 : ni travailleur, ni cadre, ni message entre fenêtres, ni document.domain, ni JSON-P', () => { A.ok(!/Worker\b|postMessage|onmessage|'message',|createElement\(\s*'(iframe|script)'|document\.domain|BroadcastChannel/.test(tout)); });
 test('R61 à R63 : aucun composant tiers', () => {
   const p = JSON.parse(lire('package.json')); for (const k of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']) A.equal(p[k], undefined, k);
   A.deepEqual(fs.readdirSync(path.join(racine, 'src')).sort(), ['app.js', 'moteur.js', 'page.html', 'style.css', 'vacances.js']);
   for (const f of ['build.js', 'outils/vacances.js', 'test/moteur.test.js', 'test/anssi.test.js', 'test/navigateur.js']) for (const [, m] of lire(f).matchAll(/\brequire\('([^']+)'\)/g)) A.ok(m.startsWith('.') || require('node:module').isBuiltin(m), f + ' : ' + m);
+});
+test('Copyright : dans la page et dans chaque fichier de code', () => {
+  A.match(page, /<footer>© 2026 abarthau\./); A.match(page, /Copyright \(C\) 2026 abarthau/); for (const f of ['src/moteur.js', 'src/vacances.js', 'src/app.js', 'src/style.css', 'build.js', 'outils/vacances.js', 'test/moteur.test.js', 'test/anssi.test.js', 'test/navigateur.js']) A.match(lire(f).split('\n')[0], /© 2026 abarthau.*GPL-3\.0-or-later/, f);
 });
 test('Au-delà du guide : Trusted Types sans aucune exception', () => { A.deepEqual(dir('require-trusted-types-for'), ["'script'"]); A.deepEqual(dir('trusted-types'), ["'none'"]); A.ok(!/createPolicy|trustedTypes/.test(tout)); });
 test('Au-delà du guide : automatisations GitHub figées par empreinte, droits réduits', () => {
